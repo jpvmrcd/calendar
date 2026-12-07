@@ -18,12 +18,12 @@
     "index.d.ts"
   ],
   "scripts": {
-    "build": "tsc && rollup -c",
+    "build": "tsc && vite build",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "ci:check": "biome ci .",
-    "test": "jest"
+    "test": "vitest run"
   },
   "repository": {
     "type": "git",
@@ -36,26 +36,11 @@
   },
   "homepage": "https://github.com/jpvmrcd/calendar#readme",
   "devDependencies": {
-    "@babel/core": "8.0.1",
-    "@babel/preset-env": "8.0.2",
-    "@babel/preset-typescript": "8.0.1",
     "@biomejs/biome": "2.6.10",
-    "@rollup/plugin-terser": "1.0.0",
-    "@types/jest": "30.0.0",
-    "babel-jest": "30.4.1",
-    "jest": "30.4.2",
-    "jest-environment-jsdom": "30.4.1",
-    "rollup": "4.62.3",
-    "typescript": "6.0.3"
-  },
-  "jest": {
-    "testEnvironment": "jsdom",
-    "collectCoverage": true
-  },
-  "overrides": {
-    "js-yaml@4.1.1": "4.3.2",
-    "js-yaml@3.14.2": "3.15.2",
-    "brace-expansion@1.1.12": "1.1.16",
-    "brace-expansion@2.1.1": "2.1.2"
+    "@vitest/coverage-v8": "5.1.2",
+    "happy-dom": "21.0.4",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
   }
 }

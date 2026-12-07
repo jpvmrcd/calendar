@@ -7,5 +7,5 @@ export default {
     format: 'iife',
     name: 'jpvmrcd.calendar',
     plugins: [terser()],
-  }
+  },
 };

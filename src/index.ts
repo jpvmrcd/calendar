@@ -106,31 +106,10 @@ export class Calendar {
 
     const tableBody = document.createElement('tbody');
 
-    // remove `closest` when ie11 support stops
-    const closest = (elem: Element, s: string): Element | null => {
-      const proto = Element.prototype as Element & {
-        msMatchesSelector?: (selectors: string) => boolean;
-      };
-      if (!proto.matches) {
-        proto.matches = (proto.msMatchesSelector ||
-          proto.webkitMatchesSelector) as Element['matches'];
-      }
-
-      let el: Node | null = elem;
-      do {
-        if (proto.matches.call(el, s)) return el as Element;
-        el = el.parentElement || el.parentNode;
-      } while (el !== null && el.nodeType === 1);
-      return null;
-    };
-
     if (onDateClicked && typeof onDateClicked === 'function') {
       const clickd = (e: Event) => {
-        const target = e.target as Element;
-        const el = !Element.prototype.closest
-          ? closest(target, '[data-date]')
-          : target.closest('[data-date]');
-        const dateISOString = (el as HTMLElement | null)?.dataset.date;
+        const el = (e.target as Element | null)?.closest<HTMLElement>('[data-date]');
+        const dateISOString = el?.dataset.date;
         if (dateISOString) {
           onDateClicked({ event: e, dateISOString });
         }

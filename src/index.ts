@@ -1,24 +1,24 @@
 export interface OnHeaderCellAddedArgs {
-  th: HTMLTableCellElement,
-  day: string
+  th: HTMLTableCellElement;
+  day: string;
 }
 
 export interface OnCellAddedArgs {
-  td: HTMLTableCellElement,
-  dateISOString: string
+  td: HTMLTableCellElement;
+  dateISOString: string;
 }
 
 export interface OnDateClickedArgs {
-  event: Event,
-  dateISOString: string
+  event: Event;
+  dateISOString: string;
 }
 
 export interface CalendarOptions {
-  onHeaderCellAdded?: (arg: OnHeaderCellAddedArgs) => void,
-  onCellAdded?: (arg: OnCellAddedArgs) => void,
-  onDateClicked?: (arg: OnDateClickedArgs) => void,
-  dayNames: [string, string, string, string, string, string, string],
-  startDay?: string
+  onHeaderCellAdded?: (arg: OnHeaderCellAddedArgs) => void;
+  onCellAdded?: (arg: OnCellAddedArgs) => void;
+  onDateClicked?: (arg: OnDateClickedArgs) => void;
+  dayNames: [string, string, string, string, string, string, string];
+  startDay?: string;
 }
 
 export class Calendar {
@@ -47,16 +47,16 @@ export class Calendar {
     const thr = document.createElement('tr');
     tableHead.appendChild(thr);
 
-    const {
-      dayNames, startDay, onHeaderCellAdded, onCellAdded, onDateClicked,
-    } = this.options;
+    const { dayNames, startDay, onHeaderCellAdded, onCellAdded, onDateClicked } = this.options;
     let startDayIndex = 0;
 
     if (startDay) {
       startDayIndex = dayNames.indexOf(startDay);
 
       if (startDayIndex === -1) {
-        throw new RangeError(`startDay [${startDay}] must be one of options.dayNames's values [${dayNames}].`);
+        throw new RangeError(
+          `startDay [${startDay}] must be one of options.dayNames's values [${dayNames}].`,
+        );
       }
     }
 
@@ -70,17 +70,21 @@ export class Calendar {
       date = new Date(year, month, 1);
     }
 
-    this.year = date.getFullYear();
-    this.month = date.getMonth();
+    const resolvedYear = date.getFullYear();
+    const resolvedMonth = date.getMonth();
+    this.year = resolvedYear;
+    this.month = resolvedMonth;
 
     const firstDay = date.getDay();
-    let firstDayOfMonth;
+    let firstDayOfMonth: number | undefined;
 
-    const dayNamesWithDayNumber = dayNames
-      .map((day: string, index: number) => ({ day, index }));
+    const dayNamesWithDayNumber = dayNames.map((day: string, index: number) => ({ day, index }));
 
     for (let i = 0; i < startDayIndex; i++) {
-      dayNamesWithDayNumber.push(dayNamesWithDayNumber.shift()!);
+      const shifted = dayNamesWithDayNumber.shift();
+      if (shifted) {
+        dayNamesWithDayNumber.push(shifted);
+      }
     }
 
     for (let i = 0; i < dayNamesWithDayNumber.length; i++) {
@@ -103,15 +107,18 @@ export class Calendar {
     const tableBody = document.createElement('tbody');
 
     // remove `closest` when ie11 support stops
-    const closest = (elem: HTMLElement, s: string) => {
-      if (!Element.prototype.matches) {
-        Element.prototype.matches = (Element.prototype as any).msMatchesSelector
-          || Element.prototype.webkitMatchesSelector;
+    const closest = (elem: Element, s: string): Element | null => {
+      const proto = Element.prototype as Element & {
+        msMatchesSelector?: (selectors: string) => boolean;
+      };
+      if (!proto.matches) {
+        proto.matches = (proto.msMatchesSelector ||
+          proto.webkitMatchesSelector) as Element['matches'];
       }
 
-      let el: HTMLElement | Node | null = elem;
+      let el: Node | null = elem;
       do {
-        if (Element.prototype.matches.call(el, s)) return el;
+        if (proto.matches.call(el, s)) return el as Element;
         el = el.parentElement || el.parentNode;
       } while (el !== null && el.nodeType === 1);
       return null;
@@ -119,17 +126,19 @@ export class Calendar {
 
     if (onDateClicked && typeof onDateClicked === 'function') {
       const clickd = (e: Event) => {
+        const target = e.target as Element;
         const el = !Element.prototype.closest
-          ? closest((e.target as HTMLElement), '[data-date]')
-          : (e.target as HTMLElement).closest('[data-date]');
-        if (el) {
-          onDateClicked({ event: e, dateISOString: (el as HTMLElement).dataset.date! });
+          ? closest(target, '[data-date]')
+          : target.closest('[data-date]');
+        const dateISOString = (el as HTMLElement | null)?.dataset.date;
+        if (dateISOString) {
+          onDateClicked({ event: e, dateISOString });
         }
       };
       tableBody.addEventListener('click', clickd);
     }
 
-    const lastDateOfMonth = new Date(this.year, this.month + 1, 0).getDate();
+    const lastDateOfMonth = new Date(resolvedYear, resolvedMonth + 1, 0).getDate();
     let shouldContinue = false;
     let shouldPrintNextDay = false;
     let day = date.getDate();
@@ -138,7 +147,7 @@ export class Calendar {
 
     const appendCell = (td: HTMLTableCellElement, cellDate: Date) => {
       const dayOfMonth = cellDate.getDate();
-      const isoDate = `${this.year}-${padLeft(this.month! + 1)}-${padLeft(dayOfMonth)}`;
+      const isoDate = `${resolvedYear}-${padLeft(resolvedMonth + 1)}-${padLeft(dayOfMonth)}`;
       td.dataset.date = isoDate;
       if (currentTime === cellDate.getTime()) {
         td.classList.add('today');

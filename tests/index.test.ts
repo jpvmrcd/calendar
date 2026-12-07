@@ -1,3 +1,4 @@
+import { expect, test, vi } from 'vitest';
 import { Calendar, type OnCellAddedArgs, type OnHeaderCellAddedArgs } from '../src/index';
 
 test('null element should throw error', () => {
@@ -5,14 +6,14 @@ test('null element should throw error', () => {
 });
 
 test('render without args should render current calendar', () => {
-  jest.useFakeTimers('modern');
-  jest.setSystemTime(new Date('12 May 2021 00:00:00 UTC'));
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('12 May 2021 00:00:00 UTC'));
 
   const calendar = new Calendar(document.createElement('div'));
   calendar.render();
   expect(calendar.element.outerHTML).toMatchSnapshot();
 
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 test('render January 1900 should render correct calendar', () => {
@@ -149,7 +150,7 @@ test('setting onCellAdded to invalid type should render default calendar', () =>
 
 test('setting onDateClicked with a valid function should attach a click event to td with date', () => {
   const calendar = new Calendar(document.createElement('div'));
-  const mockCallback = jest.fn((x) => x);
+  const mockCallback = vi.fn((x) => x);
   calendar.options.onDateClicked = mockCallback;
   calendar.render(2021, 5);
   calendar.element.querySelector<HTMLTableCellElement>('td[data-date="2021-06-01"]')?.click();

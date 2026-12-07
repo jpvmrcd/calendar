@@ -1,4 +1,4 @@
-import { Calendar, OnCellAddedArgs, OnHeaderCellAddedArgs } from '../src/index';
+import { Calendar, type OnCellAddedArgs, type OnHeaderCellAddedArgs } from '../src/index';
 
 test('null element should throw error', () => {
   expect(() => new Calendar(null).render()).toThrow('element is null');
@@ -41,7 +41,9 @@ test('setting options.startDay that does not match any dayNames should throw an 
   const calendar = new Calendar(document.createElement('div'));
   calendar.options.startDay = 'Sunday';
 
-  expect(() => calendar.render(2021, 5)).toThrow('startDay [Sunday] must be one of options.dayNames\'s values [Sun,Mon,Tue,Wed,Thu,Fri,Sat].');
+  expect(() => calendar.render(2021, 5)).toThrow(
+    "startDay [Sunday] must be one of options.dayNames's values [Sun,Mon,Tue,Wed,Thu,Fri,Sat].",
+  );
 });
 
 test('setting options.startDay to Mon should render a calendar that starts on a Monday', () => {
@@ -120,7 +122,8 @@ test('calling onHeaderCellAdded to update rendered cell should reflect on actual
 
 test('setting onHeaderCellAdded to invalid type should render default calendar', () => {
   const calendar = new Calendar(document.createElement('div'));
-  calendar.options.onHeaderCellAdded = 'test' as any;
+  calendar.options.onHeaderCellAdded =
+    'test' as unknown as typeof calendar.options.onHeaderCellAdded;
   calendar.render(2024, 10);
 
   expect(calendar.element.outerHTML).toMatchSnapshot();
@@ -138,7 +141,7 @@ test('calling onCellAdded to update rendered cell should reflect on actual rende
 
 test('setting onCellAdded to invalid type should render default calendar', () => {
   const calendar = new Calendar(document.createElement('div'));
-  calendar.options.onCellAdded = 'test' as any;
+  calendar.options.onCellAdded = 'test' as unknown as typeof calendar.options.onCellAdded;
   calendar.render(2021, 5);
 
   expect(calendar.element.outerHTML).toMatchSnapshot();
@@ -149,7 +152,7 @@ test('setting onDateClicked with a valid function should attach a click event to
   const mockCallback = jest.fn((x) => x);
   calendar.options.onDateClicked = mockCallback;
   calendar.render(2021, 5);
-  (calendar.element.querySelector('td[data-date="2021-06-01"]') as any).click();
+  calendar.element.querySelector<HTMLTableCellElement>('td[data-date="2021-06-01"]')?.click();
 
   expect(mockCallback.mock.calls.length).toBe(1);
 });

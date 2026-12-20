@@ -10,7 +10,6 @@
   "main": "./index.js",
   "types": "./index.d.ts",
   "type": "module",
-  "module": "index.js",
   "sideEffects": false,
   "files": [
     "dist/**",

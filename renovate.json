@@ -1,5 +1,68 @@
 {
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "timezone": "UTC",
+  "schedule": ["before 6am on monday"],
+  "dependencyDashboard": true,
   "semanticCommits": "enabled",
-  "separateMajorMinor": false,
-  "extends": ["group:all", "schedule:monthly"]
+  "semanticCommitType": "build",
+  "internalChecksFilter": "strict",
+  "automerge": false,
+  "platformAutomerge": true,
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "addLabels": ["security"],
+    "groupName": null,
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null,
+    "automerge": false
+  },
+  "packageRules": [
+    {
+      "description": "Enforce a 7-day cooldown on version updates without stalling digest/pinDigest checks",
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Pin npm devDependencies to exact versions",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["devDependencies"],
+      "rangeStrategy": "pin"
+    },
+    {
+      "description": "Group and automerge non-major devDependency updates after 7-day cooldown and CI checks",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "devDependencies (non-major)",
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash"
+    },
+    {
+      "description": "Keep vitest and @vitest/coverage-v8 major updates in lockstep",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["vitest", "@vitest/coverage-v8"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "vitest (major)"
+    },
+    {
+      "description": "Keep .nvmrc and workflow Node.js versions in sync",
+      "matchDatasources": ["node-version"],
+      "groupName": "node"
+    },
+    {
+      "description": "Pin GitHub Actions and reusable workflows to commit SHAs",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action", "workflow"],
+      "pinDigests": true
+    },
+    {
+      "description": "Group non-major GitHub Actions updates into one weekly PR",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action", "workflow"],
+      "matchUpdateTypes": ["pinDigest", "minor", "patch"],
+      "groupName": "github-actions (non-major)"
+    }
+  ]
 }

@@ -48,9 +48,13 @@ export class Calendar {
     tableHead.appendChild(thr);
 
     const { dayNames, startDay, onHeaderCellAdded, onCellAdded, onDateClicked } = this.options;
+    if (!Array.isArray(dayNames) || dayNames.length !== 7) {
+      throw new RangeError('options.dayNames must be an array of 7 strings.');
+    }
+
     let startDayIndex = 0;
 
-    if (startDay) {
+    if (startDay !== undefined) {
       startDayIndex = dayNames.indexOf(startDay);
 
       if (startDayIndex === -1) {
@@ -60,18 +64,22 @@ export class Calendar {
       }
     }
 
-    let date = new Date();
-    date.setHours(0, 0, 0, 0);
-    const currentTime = date.getTime();
+    const today = new Date();
+    const todayYear = today.getFullYear();
+    const todayMonth = today.getMonth();
+    const todayDate = today.getDate();
 
-    if (year == null || month == null) {
-      date.setDate(1);
-    } else {
-      date = new Date(year, month, 1);
-    }
-
+    const targetYear = year ?? todayYear;
+    const targetMonth = month ?? todayMonth;
+    const date = new Date(targetYear, targetMonth, 1);
     const resolvedYear = date.getFullYear();
     const resolvedMonth = date.getMonth();
+    const lastDateOfMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+
+    if (Number.isNaN(date.getTime()) || Number.isNaN(lastDateOfMonth)) {
+      throw new RangeError(`Invalid date: year=${targetYear}, month=${targetMonth}.`);
+    }
+
     this.year = resolvedYear;
     this.month = resolvedMonth;
 
@@ -79,19 +87,16 @@ export class Calendar {
     let firstDayOfMonth: number | undefined;
 
     const dayNamesWithDayNumber = dayNames.map((day: string, index: number) => ({ day, index }));
+    const orderedDayNames = [
+      ...dayNamesWithDayNumber.slice(startDayIndex),
+      ...dayNamesWithDayNumber.slice(0, startDayIndex),
+    ];
 
-    for (let i = 0; i < startDayIndex; i++) {
-      const shifted = dayNamesWithDayNumber.shift();
-      if (shifted) {
-        dayNamesWithDayNumber.push(shifted);
-      }
-    }
-
-    for (let i = 0; i < dayNamesWithDayNumber.length; i++) {
+    for (let i = 0; i < orderedDayNames.length; i++) {
       const th = document.createElement('th');
-      const d = dayNamesWithDayNumber[i];
+      const d = orderedDayNames[i];
 
-      if (onHeaderCellAdded && typeof onHeaderCellAdded === 'function') {
+      if (typeof onHeaderCellAdded === 'function') {
         onHeaderCellAdded({ th, day: d.day });
       } else {
         th.appendChild(document.createTextNode(d.day));
@@ -106,33 +111,35 @@ export class Calendar {
 
     const tableBody = document.createElement('tbody');
 
-    if (onDateClicked && typeof onDateClicked === 'function') {
-      const clickd = (e: Event) => {
-        const el = (e.target as Element | null)?.closest<HTMLElement>('[data-date]');
-        const dateISOString = el?.dataset.date;
+    if (typeof onDateClicked === 'function') {
+      const onTableBodyClick = (e: Event) => {
+        if (!(e.target instanceof Element)) {
+          return;
+        }
+        const el = e.target.closest<HTMLElement>('[data-date]');
+        const dateISOString = el && tableBody.contains(el) ? el.dataset.date : undefined;
         if (dateISOString) {
           onDateClicked({ event: e, dateISOString });
         }
       };
-      tableBody.addEventListener('click', clickd);
+      tableBody.addEventListener('click', onTableBodyClick);
     }
 
-    const lastDateOfMonth = new Date(resolvedYear, resolvedMonth + 1, 0).getDate();
     let shouldContinue = false;
     let shouldPrintNextDay = false;
-    let day = date.getDate();
+    let day = 1;
+    const isCurrentMonth = resolvedYear === todayYear && resolvedMonth === todayMonth;
 
     const padLeft = (num: number) => (num > 9 ? '' : '0') + num.toString();
 
-    const appendCell = (td: HTMLTableCellElement, cellDate: Date) => {
-      const dayOfMonth = cellDate.getDate();
+    const appendCell = (td: HTMLTableCellElement, dayOfMonth: number) => {
       const isoDate = `${resolvedYear}-${padLeft(resolvedMonth + 1)}-${padLeft(dayOfMonth)}`;
       td.dataset.date = isoDate;
-      if (currentTime === cellDate.getTime()) {
+      if (isCurrentMonth && dayOfMonth === todayDate) {
         td.classList.add('today');
       }
 
-      if (onCellAdded && typeof onCellAdded === 'function') {
+      if (typeof onCellAdded === 'function') {
         onCellAdded({ td, dateISOString: isoDate });
       } else {
         td.appendChild(document.createTextNode(dayOfMonth.toString()));
@@ -147,11 +154,10 @@ export class Calendar {
 
         if (shouldPrintNextDay) {
           day += 1;
-          date.setDate(day);
-          appendCell(td, date);
+          appendCell(td, day);
         } else if (firstDayOfMonth === i && day === 1) {
           shouldPrintNextDay = true;
-          appendCell(td, date);
+          appendCell(td, day);
         }
 
         if (lastDateOfMonth === day) {

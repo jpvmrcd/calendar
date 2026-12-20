@@ -21,6 +21,8 @@ export interface CalendarOptions {
   startDay?: string;
 }
 
+const padLeft = (num: number) => (num > 9 ? '' : '0') + num.toString();
+
 export class Calendar {
   public year: number | undefined;
 
@@ -40,12 +42,6 @@ export class Calendar {
     if (this.element == null) {
       throw new Error('element is null');
     }
-    const table = document.createElement('table');
-    const tableHead = document.createElement('thead');
-    table.appendChild(tableHead);
-
-    const thr = document.createElement('tr');
-    tableHead.appendChild(thr);
 
     const { dayNames, startDay, onHeaderCellAdded, onCellAdded, onDateClicked } = this.options;
     if (!Array.isArray(dayNames) || dayNames.length !== 7) {
@@ -83,30 +79,27 @@ export class Calendar {
     this.year = resolvedYear;
     this.month = resolvedMonth;
 
-    const firstDay = date.getDay();
-    let firstDayOfMonth: number | undefined;
+    const table = document.createElement('table');
+    const tableHead = document.createElement('thead');
+    table.appendChild(tableHead);
 
-    const dayNamesWithDayNumber = dayNames.map((day: string, index: number) => ({ day, index }));
-    const orderedDayNames = [
-      ...dayNamesWithDayNumber.slice(startDayIndex),
-      ...dayNamesWithDayNumber.slice(0, startDayIndex),
-    ];
+    const thr = document.createElement('tr');
+    tableHead.appendChild(thr);
 
-    for (let i = 0; i < orderedDayNames.length; i++) {
+    const firstDayOfMonth = (date.getDay() - startDayIndex + 7) % 7;
+    const headerCallback = typeof onHeaderCellAdded === 'function' ? onHeaderCellAdded : undefined;
+
+    for (let i = 0; i < 7; i++) {
       const th = document.createElement('th');
-      const d = orderedDayNames[i];
+      const dayLabel = dayNames[(startDayIndex + i) % 7];
 
-      if (typeof onHeaderCellAdded === 'function') {
-        onHeaderCellAdded({ th, day: d.day });
+      if (headerCallback) {
+        headerCallback({ th, day: dayLabel });
       } else {
-        th.appendChild(document.createTextNode(d.day));
+        th.textContent = dayLabel;
       }
 
       thr.appendChild(th);
-
-      if (firstDay === d.index) {
-        firstDayOfMonth = i;
-      }
     }
 
     const tableBody = document.createElement('tbody');
@@ -116,8 +109,9 @@ export class Calendar {
         if (!(e.target instanceof Element)) {
           return;
         }
-        const el = e.target.closest<HTMLElement>('[data-date]');
-        const dateISOString = el && tableBody.contains(el) ? el.dataset.date : undefined;
+        const el = e.target.closest('[data-date]');
+        const dateISOString =
+          el instanceof HTMLElement && tableBody.contains(el) ? el.dataset.date : undefined;
         if (dateISOString) {
           onDateClicked({ event: e, dateISOString });
         }
@@ -129,20 +123,20 @@ export class Calendar {
     let shouldPrintNextDay = false;
     let day = 1;
     const isCurrentMonth = resolvedYear === todayYear && resolvedMonth === todayMonth;
-
-    const padLeft = (num: number) => (num > 9 ? '' : '0') + num.toString();
+    const yearMonthPrefix = `${resolvedYear}-${padLeft(resolvedMonth + 1)}-`;
+    const cellCallback = typeof onCellAdded === 'function' ? onCellAdded : undefined;
 
     const appendCell = (td: HTMLTableCellElement, dayOfMonth: number) => {
-      const isoDate = `${resolvedYear}-${padLeft(resolvedMonth + 1)}-${padLeft(dayOfMonth)}`;
+      const isoDate = `${yearMonthPrefix}${padLeft(dayOfMonth)}`;
       td.dataset.date = isoDate;
       if (isCurrentMonth && dayOfMonth === todayDate) {
         td.classList.add('today');
       }
 
-      if (typeof onCellAdded === 'function') {
-        onCellAdded({ td, dateISOString: isoDate });
+      if (cellCallback) {
+        cellCallback({ td, dateISOString: isoDate });
       } else {
-        td.appendChild(document.createTextNode(dayOfMonth.toString()));
+        td.textContent = dayOfMonth.toString();
       }
     };
 
@@ -171,11 +165,7 @@ export class Calendar {
       tableBody.appendChild(tr);
     } while (shouldContinue);
 
-    while (this.element.firstChild) {
-      this.element.removeChild(this.element.firstChild);
-    }
-
     table.appendChild(tableBody);
-    this.element.appendChild(table);
+    this.element.replaceChildren(table);
   }
 }

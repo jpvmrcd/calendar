@@ -79,8 +79,11 @@ npm install @jpvmrcd/calendar --save
 ```typescript
 import { Calendar } from '@jpvmrcd/calendar';
 
-const cal = new Calendar(document.getElementById('calendar'));
-cal.render();
+const el = document.getElementById('calendar');
+if (el) {
+  const cal = new Calendar(el);
+  cal.render();
+}
 ```
 
 using CDN:
@@ -88,8 +91,10 @@ using CDN:
 ```html
 <div id="calendar"></div>
 
-<script src="https://unpkg.com/@jpvmrcd/calendar/dist/calendar.min.js"></script>
+<script src="https://unpkg.com/@jpvmrcd/calendar@0.2.5/dist/calendar.min.js"></script>
 ```
+
+> Pin a specific version in production (and optionally add an `integrity` attribute for Subresource Integrity).
 
 ```javascript
 var cal = new jpvmrcd.calendar.Calendar(document.getElementById('calendar'));
@@ -100,9 +105,9 @@ cal.render();
 
 ## Methods
 
-### `render(year?: number, month?: number): Date`
+### `render(year?: number, month?: number): void`
 
-Generates a calendar based on year and month arguments. If no arguments are passed, the calendar renders the current month and year.
+Generates a calendar based on `year` and `month` arguments. Each argument defaults independently to the current local year or month when omitted or `undefined`. Throws a `RangeError` if the resulting date or week options (`dayNames`, `startDay`) are invalid, or an `Error` if `element` is null.
 
 #### Parameters
 
@@ -117,32 +122,40 @@ Generates a calendar based on year and month arguments. If no arguments are pass
 
 | Name    | Type                                | Description                                    |
 | ------- | ----------------------------------- | ---------------------------------------------- |
-| options | [calendarOptions](#calendarOptions) | The rendering options for the calendar.        |
-| month   | `number`                            | The zero based month of the rendered calendar. |
-| year    | `number`                            | The full year of the rendered calendar.        |
+| options | [CalendarOptions](#calendaroptions) | The rendering options for the calendar.        |
+| month   | `number \| undefined`               | The zero based month of the rendered calendar. |
+| year    | `number \| undefined`               | The full year of the rendered calendar.        |
 | element | `HTMLElement`                       | The parent HTML element of the calendar.       |
 
 &nbsp;
 
 ## Types
 
-### `calendarOptions`
+### `CalendarOptions`
 
-| Name          | Type                                                    | Description                                                                                                                       |
-| ------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| dayNames      | `string[7]`                                             | Sets the days of the week. Should start from Sunday.                                                                              |
-| startDay      | `string`                                                | Sets the start day of the week. The value for `startDay` should match one of the values defined in `dayNames`. Defaults to `Sun`. |
-| onCellAdded   | (args: [onCellAddedArgs](#onCellAddedArgs)) => void     | Event triggered on every calendar cell added to the calendar.                                                                     |
-| onDateClicked | (args: [onDateClickedArgs](#onDateClickedArgs)) => void | Event triggered on every calendar date cell click.                                                                                |
+| Name               | Type                                                             | Description                                                                                                                                        |
+| ------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| dayNames           | `[string, string, string, string, string, string, string]`       | Sets the days of the week (7-element tuple). Should start from Sunday.                                                                             |
+| startDay?          | `string`                                                         | Sets the start day of the week. Any provided value (including `""`) must match one of the values defined in `dayNames`. Defaults to `dayNames[0]`. |
+| onHeaderCellAdded? | (arg: [`OnHeaderCellAddedArgs`](#onheadercelladdedargs)) => void | Event triggered on every calendar header cell (`th`) added to the calendar.                                                                        |
+| onCellAdded?       | (arg: [`OnCellAddedArgs`](#oncelladdedargs)) => void             | Event triggered on every calendar cell added to the calendar.                                                                                      |
+| onDateClicked?     | (arg: [`OnDateClickedArgs`](#ondateclickedargs)) => void         | Event triggered on every calendar date cell click.                                                                                                 |
 
-### `onCellAddedArgs`
+### `OnHeaderCellAddedArgs`
+
+| Name | Type                   | Description                   |
+| ---- | ---------------------- | ----------------------------- |
+| th   | `HTMLTableCellElement` | Current `th` being rendered.  |
+| day  | `string`               | Day label of the header cell. |
+
+### `OnCellAddedArgs`
 
 | Name          | Type                   | Description                                    |
 | ------------- | ---------------------- | ---------------------------------------------- |
 | td            | `HTMLTableCellElement` | Current `td` being rendered.                   |
 | dateISOString | `string`               | ISO formatted date of the cell being rendered. |
 
-### `onDateClickedArgs`
+### `OnDateClickedArgs`
 
 | Name          | Type     | Description                         |
 | ------------- | -------- | ----------------------------------- |
@@ -156,15 +169,15 @@ Generates a calendar based on year and month arguments. If no arguments are pass
 ### Render calendar for the current month year.
 
 ```typescript
-const cal = new Calendar(document.getElementById('calendar'));
+const cal = new Calendar(document.getElementById('calendar')!);
 cal.render();
 ```
 
-### Calendar properties and `render()` return value
+### Calendar properties
 
 ```typescript
-const cal = new Calendar(document.getElementById('calendar'));
-const date = cal.render(2021, 0);
+const cal = new Calendar(document.getElementById('calendar')!);
+cal.render(2021, 0);
 
 console.log(cal.month);
 > 0
@@ -176,10 +189,10 @@ console.log(cal.element);
 > <div id="calendar">...</div>
 ```
 
-### Render calendar with custom `option.dayNames`
+### Render calendar with custom `options.dayNames`
 
 ```typescript
-const cal = new Calendar(document.getElementById('calendar'));
+const cal = new Calendar(document.getElementById('calendar')!);
 cal.options.dayNames = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 cal.render();
 ```
@@ -187,15 +200,15 @@ cal.render();
 ### Render calendar with `options.startDay`
 
 ```typescript
-const cal = new Calendar(document.getElementById('calendar'));
+const cal = new Calendar(document.getElementById('calendar')!);
 cal.options.startDay = 'Mon';
 cal.render();
 ```
 
-### Render calendar with `option.dayNames` and `option.startDay`
+### Render calendar with `options.dayNames` and `options.startDay`
 
 ```typescript
-const cal = new Calendar(document.getElementById('calendar'));
+const cal = new Calendar(document.getElementById('calendar')!);
 cal.options.dayNames = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 cal.options.startDay = 'Tu';
 cal.render();
@@ -204,30 +217,44 @@ cal.render();
 ### Change rendered calendar
 
 ```typescript
-const cal = new Calendar(document.getElementById('calendar'));
+const cal = new Calendar(document.getElementById('calendar')!);
 cal.render(2021, 0);
 
-// renders calendar for December 2020
-cal.render(cal.year, cal.month + 1);
+// renders calendar for February 2021
+cal.render(cal.year, cal.month! + 1);
 
 // renders calendar for January 2021
-cal.render(cal.year, cal.month - 1);
+cal.render(cal.year, cal.month! - 1);
+```
+
+### Render calendar with customized header cells using `options.onHeaderCellAdded`
+
+```typescript
+const cal = new Calendar(document.getElementById('calendar')!);
+cal.options.onHeaderCellAdded = (args: OnHeaderCellAddedArgs) => {
+  const span = document.createElement('span');
+  span.textContent = args.day;
+  args.th.appendChild(span);
+};
+cal.render();
 ```
 
 ### Render calendar with customized cells using `options.onCellAdded`
 
 ```typescript
-const cal = new Calendar(document.getElementById('calendar'));
+const cal = new Calendar(document.getElementById('calendar')!);
 cal.options.onCellAdded = (args: OnCellAddedArgs) => {
-  args.td.innerHTML = `<div>${args.cellDate.getDate()}</div>`;
+  const div = document.createElement('div');
+  div.textContent = String(Number(args.dateISOString.split('-')[2]));
+  args.td.appendChild(div);
 };
 cal.render();
 ```
 
-### Render calendar with `options.OnDateClicked`
+### Render calendar with `options.onDateClicked`
 
 ```typescript
-const cal = new Calendar(document.getElementById('calendar'));
+const cal = new Calendar(document.getElementById('calendar')!);
 cal.options.onDateClicked = (args: OnDateClickedArgs) => {
   console.log(args);
   // > {event: MouseEvent, dateISOString: "YYYY-MM-DD"}

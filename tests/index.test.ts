@@ -340,3 +340,70 @@ test('render computes last day of month without remapping year 0..99 via month u
   expect(calendar.element.querySelector('td[data-date="0-02-29"]')).not.toBeNull();
   expect(calendar.element.querySelectorAll('td[data-date]')).toHaveLength(29);
 });
+
+test('render coerces numeric-string year and month arguments', () => {
+  const calendar = new Calendar(document.createElement('div'));
+  calendar.render('2021' as unknown as number, '1' as unknown as number);
+
+  expect(calendar.year).toBe(2021);
+  expect(calendar.month).toBe(1);
+  expect(calendar.element.querySelector('td[data-date="2021-02-28"]')).not.toBeNull();
+  expect(calendar.element.querySelector('td[data-date="2021-02-29"]')).toBeNull();
+  expect(calendar.element.querySelectorAll('td[data-date]')).toHaveLength(28);
+});
+
+test('setting options.startDay to null treats it as unset', () => {
+  const calendar = new Calendar(document.createElement('div'));
+  calendar.options.startDay = null as unknown as string;
+  calendar.render(2021, 5);
+
+  expect(calendar.element.querySelector('th')?.textContent).toBe('Sun');
+});
+
+test('today highlight works on midnight-DST transition months', () => {
+  const prevTz = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  process.env.TZ = 'America/Asuncion';
+  try {
+    expect(new Date(2023, 9, 1).getHours()).toBe(1);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2023, 9, 15));
+
+    const calendar = new Calendar(document.createElement('div'));
+    calendar.render(2023, 9);
+    const todayCells = calendar.element.querySelectorAll('.today');
+    expect(todayCells).toHaveLength(1);
+    expect((todayCells[0] as HTMLElement).dataset.date).toBe('2023-10-15');
+  } finally {
+    vi.useRealTimers();
+    process.env.TZ = prevTz;
+  }
+});
+
+test('clicking a non-HTML SVG element inside tbody reads data-date via getAttribute', () => {
+  const calendar = new Calendar(document.createElement('div'));
+  const mockCallback = vi.fn();
+  calendar.options.onCellAdded = (arg: OnCellAddedArgs) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    arg.td.appendChild(svg);
+  };
+  calendar.options.onDateClicked = mockCallback;
+  calendar.render(2021, 5);
+
+  const svgChild = calendar.element.querySelector('td[data-date="2021-06-01"] svg');
+  expect(svgChild).not.toBeNull();
+  svgChild?.dispatchEvent(new Event('click', { bubbles: true }));
+  expect(mockCallback).toHaveBeenCalledTimes(1);
+  expect(mockCallback).toHaveBeenCalledWith(
+    expect.objectContaining({ dateISOString: '2021-06-01' }),
+  );
+
+  const tbody = calendar.element.querySelector('tbody');
+  const standaloneSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  standaloneSvg.setAttribute('data-date', '2021-06-02');
+  tbody?.appendChild(standaloneSvg);
+  standaloneSvg.dispatchEvent(new Event('click', { bubbles: true }));
+  expect(mockCallback).toHaveBeenCalledTimes(2);
+  expect(mockCallback).toHaveBeenLastCalledWith(
+    expect.objectContaining({ dateISOString: '2021-06-02' }),
+  );
+});

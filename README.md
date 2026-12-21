@@ -88,11 +88,15 @@ if (el) {
 
 using CDN:
 
+<!-- x-release-please-start-version -->
+
 ```html
 <div id="calendar"></div>
 
 <script src="https://unpkg.com/@jpvmrcd/calendar@0.2.5/dist/calendar.min.js"></script>
 ```
+
+<!-- x-release-please-end -->
 
 > Pin a specific version in production (and optionally add an `integrity` attribute for Subresource Integrity).
 

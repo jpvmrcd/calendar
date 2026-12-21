@@ -19,18 +19,19 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: latest
           cache: npm
 
       - run: npm ci --ignore-scripts
       - run: npm run ci:check
+      - run: npm run typecheck
       - run: npm run build
       - run: npm test
       - name: Coveralls GitHub Action
-        uses: coverallsapp/github-action@v2.3.8
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -40,16 +41,16 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      id-token: write # Required for OIDC
+      id-token: write # Required for npm provenance
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
-      - uses: GoogleCloudPlatform/release-please-action@v5
+      - uses: GoogleCloudPlatform/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         id: release
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ steps.release.outputs.release_created }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: latest
           registry-url: "https://registry.npmjs.org"
@@ -59,7 +60,7 @@ jobs:
         if: ${{ steps.release.outputs.release_created }}
       - run: npm run build
         if: ${{ steps.release.outputs.release_created }}
-      - run: npm publish --access public
+      - run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
         if: ${{ steps.release.outputs.release_created }}

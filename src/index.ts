@@ -50,7 +50,7 @@ export class Calendar {
 
     let startDayIndex = 0;
 
-    if (startDay !== undefined) {
+    if (startDay != null) {
       startDayIndex = dayNames.indexOf(startDay);
 
       if (startDayIndex === -1) {
@@ -65,8 +65,8 @@ export class Calendar {
     const todayMonth = today.getMonth();
     const todayDate = today.getDate();
 
-    const targetYear = year ?? todayYear;
-    const targetMonth = month ?? todayMonth;
+    const targetYear = Number(year ?? todayYear);
+    const targetMonth = Number(month ?? todayMonth);
     const date = new Date(targetYear, targetMonth, 1);
     const resolvedYear = date.getFullYear();
     const resolvedMonth = date.getMonth();
@@ -106,12 +106,12 @@ export class Calendar {
 
     if (typeof onDateClicked === 'function') {
       const onTableBodyClick = (e: Event) => {
-        if (!(e.target instanceof Element)) {
+        const target = e.target as Element | null;
+        if (typeof target?.closest !== 'function') {
           return;
         }
-        const el = e.target.closest('[data-date]');
-        const dateISOString =
-          el instanceof HTMLElement && tableBody.contains(el) ? el.dataset.date : undefined;
+        const el = target.closest('[data-date]');
+        const dateISOString = el && tableBody.contains(el) ? el.getAttribute('data-date') : null;
         if (dateISOString) {
           onDateClicked({ event: e, dateISOString });
         }

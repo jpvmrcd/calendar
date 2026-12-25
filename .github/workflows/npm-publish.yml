@@ -1,7 +1,5 @@
-# This workflow will run tests using node and then publish a package to GitHub Packages when a release is created
-# For more information see: https://help.github.com/actions/language-and-framework-guides/publishing-nodejs-packages
-
-name: Node.js Package
+# Keep filename as npm-publish.yml to match the npm Trusted Publisher configuration on npmjs.com.
+name: Release & Publish
 
 on:
   push:
@@ -11,56 +9,87 @@ on:
       - "README.md"
       - ".gitignore"
       - ".github/**"
-  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: release-publish
+  cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: latest
-          cache: npm
-
-      - run: npm ci --ignore-scripts
-      - run: npm run ci:check
-      - run: npm run typecheck
-      - run: npm run build
-      - run: npm test
-      - name: Coveralls GitHub Action
-        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-  publish-npm:
-    needs: build
+  release:
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
-      id-token: write # Required for npm provenance
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      sha: ${{ steps.release.outputs.sha }}
     steps:
-      - uses: GoogleCloudPlatform/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      # Start in audit mode; tighten to egress-policy: block with allowed-endpoints after reviewing the first run.
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         id: release
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+
+  pack:
+    needs: release
+    if: needs.release.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # Start in audit mode; tighten to egress-policy: block with allowed-endpoints after reviewing the first run.
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: ${{ steps.release.outputs.release_created }}
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: latest
-          registry-url: "https://registry.npmjs.org"
+          node-version-file: ".nvmrc"
           cache: npm
-        if: ${{ steps.release.outputs.release_created }}
+
       - run: npm ci --ignore-scripts
-        if: ${{ steps.release.outputs.release_created }}
       - run: npm run build
-        if: ${{ steps.release.outputs.release_created }}
-      - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
-        if: ${{ steps.release.outputs.release_created }}
+      - run: npm run test:package
+      - run: mkdir -p release-tarball && npm pack --ignore-scripts --pack-destination ./release-tarball
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-tarball
+          path: release-tarball/*.tgz
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # Required for npm Trusted Publishing (OIDC) and provenance
+    steps:
+      # Start in audit mode; tighten to egress-policy: block with allowed-endpoints after reviewing the first run.
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-tarball
+          path: release-tarball
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26" # Keep in sync with .nvmrc; requires npm >= 11.5.1 for Trusted Publishing
+      - name: Publish to npm
+        shell: bash
+        run: |
+          shopt -s nullglob
+          tarballs=(release-tarball/*.tgz)
+          if [ "${#tarballs[@]}" -ne 1 ]; then
+            echo "Expected exactly 1 tarball, found ${#tarballs[@]}" >&2
+            exit 1
+          fi
+          npm publish "./${tarballs[0]}" --registry https://registry.npmjs.org --provenance --access public --ignore-scripts

@@ -98,7 +98,7 @@ using CDN:
 
 <!-- x-release-please-end -->
 
-> Pin a specific version in production (and optionally add an `integrity` attribute for Subresource Integrity).
+> Pin a specific version in production (and optionally add `integrity` and `crossorigin="anonymous"` attributes for Subresource Integrity).
 
 ```javascript
 var cal = new jpvmrcd.calendar.Calendar(document.getElementById('calendar'));

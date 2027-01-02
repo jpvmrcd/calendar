@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.2.6](https://github.com/jpvmrcd/calendar/compare/calendar-v0.2.5...calendar-v0.2.6) (2027-01-02)
+
+
+### Bug Fixes
+
+* guard render edge cases and click target ([ea41a2d](https://github.com/jpvmrcd/calendar/commit/ea41a2dc2d9250f5a565701182402071c485b0ff))
+* handle string args, null startDay, realms ([1febaac](https://github.com/jpvmrcd/calendar/commit/1febaac52d3ae59c8080a82b5051b57e1e0c3e47))
+* use UTC date calculations to preserve years 0-99 ([dc6cab4](https://github.com/jpvmrcd/calendar/commit/dc6cab44e737ac850ca436c2996e52624c6998f8)), refs [#64](https://github.com/jpvmrcd/calendar/issues/64)
+
+
+### Miscellaneous
+
+* auto-bump README CDN version on release ([8604147](https://github.com/jpvmrcd/calendar/commit/86041472caf75e5ed2c0d778302ee4edb068551b))
+* **deps-dev:** bump cross-spawn from 7.0.6 to 7.1.2 ([#60](https://github.com/jpvmrcd/calendar/issues/60)) ([d71eee7](https://github.com/jpvmrcd/calendar/commit/d71eee710e7b79ed2da9841b6e2c611876947caa))
+* **deps-dev:** bump serialize-javascript from 7.1.1 to 7.1.2 ([#59](https://github.com/jpvmrcd/calendar/issues/59)) ([31ad215](https://github.com/jpvmrcd/calendar/commit/31ad21508d96f901ac81e2cd7359d3dbfcb115c6))
+* **deps-dev:** bump ws from 8.18.3 to 8.21.1 ([#53](https://github.com/jpvmrcd/calendar/issues/53)) ([e67b79f](https://github.com/jpvmrcd/calendar/commit/e67b79f9caefd4e285c62c8d3a9cac1038b84324))
+* **deps:** update all dependencies ([#45](https://github.com/jpvmrcd/calendar/issues/45)) ([cd8c3e1](https://github.com/jpvmrcd/calendar/commit/cd8c3e1f4729fad0629ee29f0c302129c5a1f027))
+* **deps:** update all dependencies ([#52](https://github.com/jpvmrcd/calendar/issues/52)) ([656e92a](https://github.com/jpvmrcd/calendar/commit/656e92adc0db27f1620228e3b1ca14649abe26b3))
+* drop IE11 support ([dc6812e](https://github.com/jpvmrcd/calendar/commit/dc6812e3afccc5286e4f628f23b643acf8f33db9))
+* harden CI workflow and tidy configs ([2492ad0](https://github.com/jpvmrcd/calendar/commit/2492ad0f3ab932f41618233b394203c8e1a0b749))
+* harden tests and add typecheck script ([5840ff0](https://github.com/jpvmrcd/calendar/commit/5840ff0db8b28c0a18c8fd701201737a42acc034))
+* migrate tests and build to vitest and vite ([627f1b9](https://github.com/jpvmrcd/calendar/commit/627f1b9bce5bf2de3cdd24214882db1fd5d8d306))
+* override vulnerable transitive dev dependencies ([#54](https://github.com/jpvmrcd/calendar/issues/54)) ([c093d44](https://github.com/jpvmrcd/calendar/commit/c093d4433ee389a47fc0e358940d14616d36d00e))
+* pin DST highlight and untyped-arg tests ([599eaeb](https://github.com/jpvmrcd/calendar/commit/599eaeb2c33817a0f67de837ac5995da9d3c2f77))
+* replace eslint with biome ([e289f52](https://github.com/jpvmrcd/calendar/commit/e289f52f111a2d473ec0127c5f78bc19d9db3d58))
+* simplify CI caching and run build ([12a903b](https://github.com/jpvmrcd/calendar/commit/12a903b50de28658f86dec1589e0b13d54847a61))
+* tidy tsconfig and enforce LF line endings ([15a0fef](https://github.com/jpvmrcd/calendar/commit/15a0fefc7d0f556fc23d406b97894cd4da94a121))
+* update overridden vulnerable transitive dev dependencies ([#56](https://github.com/jpvmrcd/calendar/issues/56)) ([12787a3](https://github.com/jpvmrcd/calendar/commit/12787a39e860c862714c5f943a54e3e067996354))
+* update overridden vulnerable transitive dev dependencies ([#57](https://github.com/jpvmrcd/calendar/issues/57)) ([4d1498c](https://github.com/jpvmrcd/calendar/commit/4d1498c99a8d7db486d41913a69dd18fb7d609f9))
+* update overridden vulnerable transitive dev dependencies ([#58](https://github.com/jpvmrcd/calendar/issues/58)) ([9fa77ef](https://github.com/jpvmrcd/calendar/commit/9fa77ef25c1559999cbc80f8607098e5b4e60b47))
+
 ## [0.2.5](https://github.com/jpvmrcd/calendar/compare/calendar-v0.2.4...calendar-v0.2.5) (2026-05-10)
 
 

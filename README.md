@@ -249,7 +249,7 @@ cal.render();
 const cal = new Calendar(document.getElementById('calendar')!);
 cal.options.onCellAdded = (args: OnCellAddedArgs) => {
   const div = document.createElement('div');
-  div.textContent = String(Number(args.dateISOString.split('-')[2]));
+  div.textContent = String(Number(args.dateISOString.slice(-2)));
   args.td.appendChild(div);
 };
 cal.render();

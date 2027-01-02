@@ -23,6 +23,13 @@ export interface CalendarOptions {
 
 const padLeft = (num: number) => (num > 9 ? '' : '0') + num.toString();
 
+const formatISOYear = (year: number) => {
+  if (year >= 0 && year <= 9999) {
+    return String(year).padStart(4, '0');
+  }
+  return `${year < 0 ? '-' : '+'}${String(Math.abs(year)).padStart(6, '0')}`;
+};
+
 export class Calendar {
   public year: number | undefined;
 
@@ -127,7 +134,7 @@ export class Calendar {
     let shouldPrintNextDay = false;
     let day = 1;
     const isCurrentMonth = resolvedYear === todayYear && resolvedMonth === todayMonth;
-    const yearMonthPrefix = `${resolvedYear}-${padLeft(resolvedMonth + 1)}-`;
+    const yearMonthPrefix = `${formatISOYear(resolvedYear)}-${padLeft(resolvedMonth + 1)}-`;
     const cellCallback = typeof onCellAdded === 'function' ? onCellAdded : undefined;
 
     const appendCell = (td: HTMLTableCellElement, dayOfMonth: number) => {

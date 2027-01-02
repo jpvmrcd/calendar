@@ -529,3 +529,50 @@ test('clicking a non-HTML SVG element inside tbody reads data-date via getAttrib
     expect.objectContaining({ dateISOString: '2021-06-02' }),
   );
 });
+
+test('render restores year and month if onHeaderCellAdded or onCellAdded throws', () => {
+  const calendar = new Calendar(document.createElement('div'));
+  calendar.render(2021, 5);
+
+  calendar.options.onHeaderCellAdded = () => {
+    throw new Error('header boom');
+  };
+  expect(() => calendar.render(2022, 0)).toThrow('header boom');
+  expect(calendar.year).toBe(2021);
+  expect(calendar.month).toBe(5);
+  expect(calendar.element.querySelector('td[data-date="2021-06-01"]')).not.toBeNull();
+
+  calendar.options.onHeaderCellAdded = undefined;
+  calendar.options.onCellAdded = () => {
+    expect(calendar.year).toBe(2022);
+    expect(calendar.month).toBe(0);
+    throw new Error('cell boom');
+  };
+  expect(() => calendar.render(2022, 0)).toThrow('cell boom');
+  expect(calendar.year).toBe(2021);
+  expect(calendar.month).toBe(5);
+  expect(calendar.element.querySelector('td[data-date="2021-06-01"]')).not.toBeNull();
+});
+
+test('render creates table elements using element.ownerDocument with fallback to document', () => {
+  const otherDoc = document.implementation.createHTMLDocument('child');
+  const container = otherDoc.createElement('div');
+  const calendar = new Calendar(container);
+  const seenOwnerDocs = new Set<Document | null>();
+  calendar.options.onCellAdded = ({ td }) => {
+    seenOwnerDocs.add(td.ownerDocument);
+  };
+
+  calendar.render(2024, 0);
+  expect(seenOwnerDocs.size).toBe(1);
+  expect(seenOwnerDocs.has(otherDoc)).toBe(true);
+  expect(container.querySelector('table')?.ownerDocument).toBe(otherDoc);
+
+  const replaceChildren = vi.fn();
+  const stubElement = { ownerDocument: null, replaceChildren } as unknown as HTMLElement;
+  const fallbackCalendar = new Calendar(stubElement);
+  fallbackCalendar.render(2024, 0);
+  expect(replaceChildren).toHaveBeenCalledTimes(1);
+  const renderedTable = replaceChildren.mock.calls[0][0] as HTMLTableElement;
+  expect(renderedTable.ownerDocument).toBe(document);
+});

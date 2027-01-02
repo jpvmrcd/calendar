@@ -351,12 +351,15 @@ test('directly rendering February of year zero includes its leap day', () => {
   expect(calendar.month).toBe(1);
   expect(calendar.element.querySelector('td[data-date="0-02-29"]')).not.toBeNull();
   expect(calendar.element.querySelectorAll('td[data-date]')).toHaveLength(29);
+  const firstRowCells = Array.from(calendar.element.querySelectorAll('tbody tr:first-child td'));
+  expect(firstRowCells[2]?.getAttribute('data-date')).toBe('0-02-01');
 });
 
 test('render computes December 1994 end date correctly in Pacific/Kiritimati timezone', () => {
   const prevTz = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   process.env.TZ = 'Pacific/Kiritimati';
   try {
+    expect(new Date(1994, 12, 0).getDate()).toBe(1);
     const calendar = new Calendar(document.createElement('div'));
     calendar.render(1994, 11);
 
@@ -364,6 +367,8 @@ test('render computes December 1994 end date correctly in Pacific/Kiritimati tim
     expect(calendar.month).toBe(11);
     expect(calendar.element.querySelector('td[data-date="1994-12-31"]')).not.toBeNull();
     expect(calendar.element.querySelectorAll('td[data-date]')).toHaveLength(31);
+    const firstRowCells = Array.from(calendar.element.querySelectorAll('tbody tr:first-child td'));
+    expect(firstRowCells[4]?.getAttribute('data-date')).toBe('1994-12-01');
   } finally {
     process.env.TZ = prevTz;
   }

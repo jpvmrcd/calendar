@@ -73,7 +73,7 @@ export class Calendar {
     const resolvedYear = date.getUTCFullYear();
     const resolvedMonth = date.getUTCMonth();
     const monthEnd = new Date(0);
-    monthEnd.setUTCFullYear(targetYear, targetMonth + 1, 0);
+    monthEnd.setUTCFullYear(resolvedYear, resolvedMonth + 1, 0);
     const lastDateOfMonth = monthEnd.getUTCDate();
 
     if (Number.isNaN(date.getTime()) || Number.isNaN(lastDateOfMonth)) {

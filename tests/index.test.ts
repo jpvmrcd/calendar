@@ -529,3 +529,89 @@ test('clicking a non-HTML SVG element inside tbody reads data-date via getAttrib
     expect.objectContaining({ dateISOString: '2021-06-02' }),
   );
 });
+
+test('render restores year and month if callbacks or DOM replacement throw', () => {
+  const calendar = new Calendar(document.createElement('div'));
+  calendar.options.onHeaderCellAdded = () => {
+    expect(calendar.year).toBe(2022);
+    expect(calendar.month).toBe(0);
+    throw new Error('first boom');
+  };
+  expect(() => calendar.render(2022, 0)).toThrow('first boom');
+  expect(calendar.year).toBeUndefined();
+  expect(calendar.month).toBeUndefined();
+  expect(calendar.element.children).toHaveLength(0);
+
+  calendar.options.onHeaderCellAdded = undefined;
+  calendar.render(2021, 5);
+
+  calendar.options.onHeaderCellAdded = () => {
+    expect(calendar.year).toBe(2022);
+    expect(calendar.month).toBe(0);
+    throw new Error('header boom');
+  };
+  expect(() => calendar.render(2022, 0)).toThrow('header boom');
+  expect(calendar.year).toBe(2021);
+  expect(calendar.month).toBe(5);
+  expect(calendar.element.querySelector('td[data-date="2021-06-01"]')).not.toBeNull();
+
+  calendar.options.onHeaderCellAdded = undefined;
+  calendar.options.onCellAdded = () => {
+    expect(calendar.year).toBe(2022);
+    expect(calendar.month).toBe(0);
+    throw new Error('cell boom');
+  };
+  expect(() => calendar.render(2022, 0)).toThrow('cell boom');
+  expect(calendar.year).toBe(2021);
+  expect(calendar.month).toBe(5);
+  expect(calendar.element.querySelector('td[data-date="2021-06-01"]')).not.toBeNull();
+
+  calendar.options.onCellAdded = undefined;
+  vi.spyOn(calendar.element, 'replaceChildren').mockImplementationOnce(() => {
+    throw new Error('dom boom');
+  });
+  expect(() => calendar.render(2022, 0)).toThrow('dom boom');
+  expect(calendar.year).toBe(2021);
+  expect(calendar.month).toBe(5);
+  expect(calendar.element.querySelector('td[data-date="2021-06-01"]')).not.toBeNull();
+});
+
+test('render creates table elements using element.ownerDocument with fallback to document', () => {
+  const otherDoc = document.implementation.createHTMLDocument('child');
+  const container = otherDoc.createElement('div');
+  const createSpy = vi.spyOn(otherDoc, 'createElement');
+  const calendar = new Calendar(container);
+  const seenHeaderOwnerDocs = new Set<Document | null>();
+  const seenCellOwnerDocs = new Set<Document | null>();
+  const onDateClicked = vi.fn();
+  calendar.options.onHeaderCellAdded = ({ th }) => {
+    seenHeaderOwnerDocs.add(th.ownerDocument);
+  };
+  calendar.options.onCellAdded = ({ td }) => {
+    seenCellOwnerDocs.add(td.ownerDocument);
+  };
+  calendar.options.onDateClicked = onDateClicked;
+
+  calendar.render(2024, 0);
+  expect(seenHeaderOwnerDocs.size).toBe(1);
+  expect(seenHeaderOwnerDocs.has(otherDoc)).toBe(true);
+  expect(seenCellOwnerDocs.size).toBe(1);
+  expect(seenCellOwnerDocs.has(otherDoc)).toBe(true);
+  for (const tag of ['table', 'thead', 'tbody', 'tr', 'th', 'td']) {
+    expect(createSpy).toHaveBeenCalledWith(tag);
+  }
+  const firstCell = container.querySelector<HTMLTableCellElement>('td[data-date="2024-01-01"]');
+  expect(firstCell).not.toBeNull();
+  firstCell?.click();
+  expect(onDateClicked).toHaveBeenCalledWith(
+    expect.objectContaining({ dateISOString: '2024-01-01' }),
+  );
+
+  const replaceChildren = vi.fn();
+  const stubElement = { ownerDocument: null, replaceChildren } as unknown as HTMLElement;
+  const fallbackCalendar = new Calendar(stubElement);
+  fallbackCalendar.render(2024, 0);
+  expect(replaceChildren).toHaveBeenCalledTimes(1);
+  const renderedTable = replaceChildren.mock.calls[0][0] as HTMLTableElement;
+  expect(renderedTable.ownerDocument).toBe(document);
+});

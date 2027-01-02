@@ -87,96 +87,106 @@ export class Calendar {
       throw new RangeError(`Invalid date: year=${targetYear}, month=${targetMonth}.`);
     }
 
+    const prevYear = this.year;
+    const prevMonth = this.month;
     this.year = resolvedYear;
     this.month = resolvedMonth;
 
-    const table = document.createElement('table');
-    const tableHead = document.createElement('thead');
-    table.appendChild(tableHead);
+    try {
+      const doc = this.element.ownerDocument ?? document;
+      const table = doc.createElement('table');
+      const tableHead = doc.createElement('thead');
+      table.appendChild(tableHead);
 
-    const thr = document.createElement('tr');
-    tableHead.appendChild(thr);
+      const thr = doc.createElement('tr');
+      tableHead.appendChild(thr);
 
-    const firstDayOfMonth = (date.getUTCDay() - startDayIndex + 7) % 7;
-    const headerCallback = typeof onHeaderCellAdded === 'function' ? onHeaderCellAdded : undefined;
-
-    for (let i = 0; i < 7; i++) {
-      const th = document.createElement('th');
-      const dayLabel = dayNames[(startDayIndex + i) % 7];
-
-      if (headerCallback) {
-        headerCallback({ th, day: dayLabel });
-      } else {
-        th.textContent = dayLabel;
-      }
-
-      thr.appendChild(th);
-    }
-
-    const tableBody = document.createElement('tbody');
-
-    if (typeof onDateClicked === 'function') {
-      const onTableBodyClick = (e: Event) => {
-        const target = e.target as Element | null;
-        if (typeof target?.closest !== 'function') {
-          return;
-        }
-        const el = target.closest('[data-date]');
-        const dateISOString = el && tableBody.contains(el) ? el.getAttribute('data-date') : null;
-        if (dateISOString) {
-          onDateClicked({ event: e, dateISOString });
-        }
-      };
-      tableBody.addEventListener('click', onTableBodyClick);
-    }
-
-    let shouldContinue = false;
-    let shouldPrintNextDay = false;
-    let day = 1;
-    const isCurrentMonth = resolvedYear === todayYear && resolvedMonth === todayMonth;
-    const yearMonthPrefix = `${formatISOYear(resolvedYear)}-${padLeft(resolvedMonth + 1)}-`;
-    const cellCallback = typeof onCellAdded === 'function' ? onCellAdded : undefined;
-
-    const appendCell = (td: HTMLTableCellElement, dayOfMonth: number) => {
-      const isoDate = `${yearMonthPrefix}${padLeft(dayOfMonth)}`;
-      td.dataset.date = isoDate;
-      if (isCurrentMonth && dayOfMonth === todayDate) {
-        td.classList.add('today');
-      }
-
-      if (cellCallback) {
-        cellCallback({ td, dateISOString: isoDate });
-      } else {
-        td.textContent = dayOfMonth.toString();
-      }
-    };
-
-    do {
-      const tr = document.createElement('tr');
+      const firstDayOfMonth = (date.getUTCDay() - startDayIndex + 7) % 7;
+      const headerCallback =
+        typeof onHeaderCellAdded === 'function' ? onHeaderCellAdded : undefined;
 
       for (let i = 0; i < 7; i++) {
-        const td = document.createElement('td');
+        const th = doc.createElement('th');
+        const dayLabel = dayNames[(startDayIndex + i) % 7];
 
-        if (shouldPrintNextDay) {
-          day += 1;
-          appendCell(td, day);
-        } else if (firstDayOfMonth === i && day === 1) {
-          shouldPrintNextDay = true;
-          appendCell(td, day);
+        if (headerCallback) {
+          headerCallback({ th, day: dayLabel });
+        } else {
+          th.textContent = dayLabel;
         }
 
-        if (lastDateOfMonth === day) {
-          shouldPrintNextDay = false;
-        }
-
-        tr.appendChild(td);
+        thr.appendChild(th);
       }
 
-      shouldContinue = lastDateOfMonth !== day;
-      tableBody.appendChild(tr);
-    } while (shouldContinue);
+      const tableBody = doc.createElement('tbody');
 
-    table.appendChild(tableBody);
-    this.element.replaceChildren(table);
+      if (typeof onDateClicked === 'function') {
+        const onTableBodyClick = (e: Event) => {
+          const target = e.target as Element | null;
+          if (typeof target?.closest !== 'function') {
+            return;
+          }
+          const el = target.closest('[data-date]');
+          const dateISOString = el && tableBody.contains(el) ? el.getAttribute('data-date') : null;
+          if (dateISOString) {
+            onDateClicked({ event: e, dateISOString });
+          }
+        };
+        tableBody.addEventListener('click', onTableBodyClick);
+      }
+
+      let shouldContinue = false;
+      let shouldPrintNextDay = false;
+      let day = 1;
+      const isCurrentMonth = resolvedYear === todayYear && resolvedMonth === todayMonth;
+      const yearMonthPrefix = `${formatISOYear(resolvedYear)}-${padLeft(resolvedMonth + 1)}-`;
+      const cellCallback = typeof onCellAdded === 'function' ? onCellAdded : undefined;
+
+      const appendCell = (td: HTMLTableCellElement, dayOfMonth: number) => {
+        const isoDate = `${yearMonthPrefix}${padLeft(dayOfMonth)}`;
+        td.dataset.date = isoDate;
+        if (isCurrentMonth && dayOfMonth === todayDate) {
+          td.classList.add('today');
+        }
+
+        if (cellCallback) {
+          cellCallback({ td, dateISOString: isoDate });
+        } else {
+          td.textContent = dayOfMonth.toString();
+        }
+      };
+
+      do {
+        const tr = doc.createElement('tr');
+
+        for (let i = 0; i < 7; i++) {
+          const td = doc.createElement('td');
+
+          if (shouldPrintNextDay) {
+            day += 1;
+            appendCell(td, day);
+          } else if (firstDayOfMonth === i && day === 1) {
+            shouldPrintNextDay = true;
+            appendCell(td, day);
+          }
+
+          if (lastDateOfMonth === day) {
+            shouldPrintNextDay = false;
+          }
+
+          tr.appendChild(td);
+        }
+
+        shouldContinue = lastDateOfMonth !== day;
+        tableBody.appendChild(tr);
+      } while (shouldContinue);
+
+      table.appendChild(tableBody);
+      this.element.replaceChildren(table);
+    } catch (error) {
+      this.year = prevYear;
+      this.month = prevMonth;
+      throw error;
+    }
   }
 }

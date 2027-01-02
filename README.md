@@ -93,7 +93,7 @@ using CDN:
 ```html
 <div id="calendar"></div>
 
-<script src="https://unpkg.com/@jpvmrcd/calendar@0.2.6/dist/calendar.min.js"></script>
+<script src="https://unpkg.com/@jpvmrcd/calendar@0.2.7/dist/calendar.min.js"></script>
 ```
 
 <!-- x-release-please-end -->

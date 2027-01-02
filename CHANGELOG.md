@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.7](https://github.com/jpvmrcd/calendar/compare/calendar-v0.2.6...calendar-v0.2.7) (2027-01-02)
+
+
+### Bug Fixes
+
+* format dateISOString with ISO 8601 years ([d837675](https://github.com/jpvmrcd/calendar/commit/d8376754b6f063956d03a23450b6bb82fd240a91)), refs [#66](https://github.com/jpvmrcd/calendar/issues/66)
+* restore state on callback errors and use element.ownerDocument ([5d44d35](https://github.com/jpvmrcd/calendar/commit/5d44d353de7465fc2178e9a92e39550b2e4a0aca))
+
+
+### Miscellaneous
+
+* **deps-dev:** bump ws to 8.23.4 ([5611719](https://github.com/jpvmrcd/calendar/commit/561171925fc74448c9f82f2ea303e951b2de5b66))
+
 ## [0.2.6](https://github.com/jpvmrcd/calendar/compare/calendar-v0.2.5...calendar-v0.2.6) (2027-01-02)
 
 

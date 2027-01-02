@@ -67,10 +67,14 @@ export class Calendar {
 
     const targetYear = Number(year ?? todayYear);
     const targetMonth = Number(month ?? todayMonth);
-    const date = new Date(targetYear, targetMonth, 1);
-    const resolvedYear = date.getFullYear();
-    const resolvedMonth = date.getMonth();
-    const lastDateOfMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+    // Use UTC + setUTCFullYear to preserve years 0–99 and avoid timezone/DST day-boundary shifts.
+    const date = new Date(0);
+    date.setUTCFullYear(targetYear, targetMonth, 1);
+    const resolvedYear = date.getUTCFullYear();
+    const resolvedMonth = date.getUTCMonth();
+    const monthEnd = new Date(0);
+    monthEnd.setUTCFullYear(resolvedYear, resolvedMonth + 1, 0);
+    const lastDateOfMonth = monthEnd.getUTCDate();
 
     if (Number.isNaN(date.getTime()) || Number.isNaN(lastDateOfMonth)) {
       throw new RangeError(`Invalid date: year=${targetYear}, month=${targetMonth}.`);
@@ -86,7 +90,7 @@ export class Calendar {
     const thr = document.createElement('tr');
     tableHead.appendChild(thr);
 
-    const firstDayOfMonth = (date.getDay() - startDayIndex + 7) % 7;
+    const firstDayOfMonth = (date.getUTCDay() - startDayIndex + 7) % 7;
     const headerCallback = typeof onHeaderCellAdded === 'function' ? onHeaderCellAdded : undefined;
 
     for (let i = 0; i < 7; i++) {

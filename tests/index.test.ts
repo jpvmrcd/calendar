@@ -331,6 +331,49 @@ test('today highlight matches by year, month, and day regardless of time of day'
   expect(calendar.element.querySelectorAll('.today')).toHaveLength(0);
 });
 
+test('navigating back and forward across year 100 preserves the century', () => {
+  const calendar = new Calendar(document.createElement('div'));
+  calendar.render(100, -1);
+  expect(calendar.year).toBe(99);
+  expect(calendar.month).toBe(11);
+
+  calendar.render(calendar.year, (calendar.month ?? 0) + 1);
+  expect(calendar.year).toBe(100);
+  expect(calendar.month).toBe(0);
+  expect(calendar.element.querySelector('td[data-date="100-01-01"]')).not.toBeNull();
+});
+
+test('directly rendering February of year zero includes its leap day', () => {
+  const calendar = new Calendar(document.createElement('div'));
+  calendar.render(0, 1);
+
+  expect(calendar.year).toBe(0);
+  expect(calendar.month).toBe(1);
+  expect(calendar.element.querySelector('td[data-date="0-02-29"]')).not.toBeNull();
+  expect(calendar.element.querySelectorAll('td[data-date]')).toHaveLength(29);
+  const firstRowCells = Array.from(calendar.element.querySelectorAll('tbody tr:first-child td'));
+  expect(firstRowCells[2]?.getAttribute('data-date')).toBe('0-02-01');
+});
+
+test('render computes December 1994 end date correctly in Pacific/Kiritimati timezone', () => {
+  const prevTz = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  process.env.TZ = 'Pacific/Kiritimati';
+  try {
+    expect(new Date(1994, 12, 0).getDate()).toBe(1);
+    const calendar = new Calendar(document.createElement('div'));
+    calendar.render(1994, 11);
+
+    expect(calendar.year).toBe(1994);
+    expect(calendar.month).toBe(11);
+    expect(calendar.element.querySelector('td[data-date="1994-12-31"]')).not.toBeNull();
+    expect(calendar.element.querySelectorAll('td[data-date]')).toHaveLength(31);
+    const firstRowCells = Array.from(calendar.element.querySelectorAll('tbody tr:first-child td'));
+    expect(firstRowCells[4]?.getAttribute('data-date')).toBe('1994-12-01');
+  } finally {
+    process.env.TZ = prevTz;
+  }
+});
+
 test('render computes last day of month without remapping year 0..99 via month underflow', () => {
   const calendar = new Calendar(document.createElement('div'));
   calendar.render(100, -1199);

@@ -384,9 +384,9 @@ test('render computes last day of month without remapping year 0..99 via month u
   expect(calendar.element.querySelectorAll('td[data-date]')).toHaveLength(29);
 });
 
-test('formats dateISOString and data-date with 4-digit year for years below 1000', () => {
+test('formats dateISOString and data-date with 4-digit years at 0999 and 9999 boundaries', () => {
   const calendar = new Calendar(document.createElement('div'));
-  const dates: string[] = [];
+  let dates: string[] = [];
   const onDateClicked = vi.fn();
   calendar.options.onCellAdded = ({ dateISOString }) => dates.push(dateISOString);
   calendar.options.onDateClicked = onDateClicked;
@@ -397,6 +397,7 @@ test('formats dateISOString and data-date with 4-digit year for years below 1000
   expect(dates).toHaveLength(31);
   expect(dates[0]).toBe('0999-01-01');
   expect(dates[30]).toBe('0999-01-31');
+  expect(new Date(dates[0]).toISOString()).toBe('0999-01-01T00:00:00.000Z');
   expect(calendar.element.querySelector('td[data-date="0999-01-31"]')).not.toBeNull();
 
   const firstCell = calendar.element.querySelector<HTMLTableCellElement>(
@@ -407,6 +408,17 @@ test('formats dateISOString and data-date with 4-digit year for years below 1000
   expect(onDateClicked).toHaveBeenCalledWith(
     expect.objectContaining({ dateISOString: '0999-01-01' }),
   );
+
+  dates = [];
+  onDateClicked.mockClear();
+  calendar.render(9999, 11);
+  expect(calendar.year).toBe(9999);
+  expect(calendar.month).toBe(11);
+  expect(dates).toHaveLength(31);
+  expect(dates[0]).toBe('9999-12-01');
+  expect(dates[30]).toBe('9999-12-31');
+  expect(new Date(dates[30]).toISOString()).toBe('9999-12-31T00:00:00.000Z');
+  expect(calendar.element.querySelector('td[data-date="9999-12-31"]')).not.toBeNull();
 });
 
 test('formats dateISOString and data-date with signed 6-digit expanded years outside 0000-9999', () => {
@@ -421,6 +433,7 @@ test('formats dateISOString and data-date with signed 6-digit expanded years out
   expect(dates).toHaveLength(31);
   expect(dates[0]).toBe('+010000-01-01');
   expect(dates[30]).toBe('+010000-01-31');
+  expect(new Date(dates[0]).toISOString()).toBe('+010000-01-01T00:00:00.000Z');
 
   const positiveCell = calendar.element.querySelector<HTMLTableCellElement>(
     'td[data-date="+010000-01-01"]',
@@ -438,6 +451,7 @@ test('formats dateISOString and data-date with signed 6-digit expanded years out
   expect(dates).toHaveLength(31);
   expect(dates[0]).toBe('-000001-01-01');
   expect(dates[30]).toBe('-000001-01-31');
+  expect(new Date(dates[0]).toISOString()).toBe('-000001-01-01T00:00:00.000Z');
 
   const negativeCell = calendar.element.querySelector<HTMLTableCellElement>(
     'td[data-date="-000001-01-01"]',

@@ -340,7 +340,7 @@ test('navigating back and forward across year 100 preserves the century', () => 
   calendar.render(calendar.year, (calendar.month ?? 0) + 1);
   expect(calendar.year).toBe(100);
   expect(calendar.month).toBe(0);
-  expect(calendar.element.querySelector('td[data-date="100-01-01"]')).not.toBeNull();
+  expect(calendar.element.querySelector('td[data-date="0100-01-01"]')).not.toBeNull();
 });
 
 test('directly rendering February of year zero includes its leap day', () => {
@@ -349,10 +349,10 @@ test('directly rendering February of year zero includes its leap day', () => {
 
   expect(calendar.year).toBe(0);
   expect(calendar.month).toBe(1);
-  expect(calendar.element.querySelector('td[data-date="0-02-29"]')).not.toBeNull();
+  expect(calendar.element.querySelector('td[data-date="0000-02-29"]')).not.toBeNull();
   expect(calendar.element.querySelectorAll('td[data-date]')).toHaveLength(29);
   const firstRowCells = Array.from(calendar.element.querySelectorAll('tbody tr:first-child td'));
-  expect(firstRowCells[2]?.getAttribute('data-date')).toBe('0-02-01');
+  expect(firstRowCells[2]?.getAttribute('data-date')).toBe('0000-02-01');
 });
 
 test('render computes December 1994 end date correctly in Pacific/Kiritimati timezone', () => {
@@ -380,8 +380,73 @@ test('render computes last day of month without remapping year 0..99 via month u
 
   expect(calendar.year).toBe(0);
   expect(calendar.month).toBe(1);
-  expect(calendar.element.querySelector('td[data-date="0-02-29"]')).not.toBeNull();
+  expect(calendar.element.querySelector('td[data-date="0000-02-29"]')).not.toBeNull();
   expect(calendar.element.querySelectorAll('td[data-date]')).toHaveLength(29);
+});
+
+test('formats dateISOString and data-date with 4-digit year for years below 1000', () => {
+  const calendar = new Calendar(document.createElement('div'));
+  const dates: string[] = [];
+  const onDateClicked = vi.fn();
+  calendar.options.onCellAdded = ({ dateISOString }) => dates.push(dateISOString);
+  calendar.options.onDateClicked = onDateClicked;
+
+  calendar.render(999, 0);
+  expect(calendar.year).toBe(999);
+  expect(calendar.month).toBe(0);
+  expect(dates).toHaveLength(31);
+  expect(dates[0]).toBe('0999-01-01');
+  expect(dates[30]).toBe('0999-01-31');
+  expect(calendar.element.querySelector('td[data-date="0999-01-31"]')).not.toBeNull();
+
+  const firstCell = calendar.element.querySelector<HTMLTableCellElement>(
+    'td[data-date="0999-01-01"]',
+  );
+  expect(firstCell).not.toBeNull();
+  firstCell?.click();
+  expect(onDateClicked).toHaveBeenCalledWith(
+    expect.objectContaining({ dateISOString: '0999-01-01' }),
+  );
+});
+
+test('formats dateISOString and data-date with signed 6-digit expanded years outside 0000-9999', () => {
+  const calendar = new Calendar(document.createElement('div'));
+  let dates: string[] = [];
+  const onDateClicked = vi.fn();
+  calendar.options.onCellAdded = ({ dateISOString }) => dates.push(dateISOString);
+  calendar.options.onDateClicked = onDateClicked;
+
+  calendar.render(10000, 0);
+  expect(calendar.year).toBe(10000);
+  expect(dates).toHaveLength(31);
+  expect(dates[0]).toBe('+010000-01-01');
+  expect(dates[30]).toBe('+010000-01-31');
+
+  const positiveCell = calendar.element.querySelector<HTMLTableCellElement>(
+    'td[data-date="+010000-01-01"]',
+  );
+  expect(positiveCell).not.toBeNull();
+  positiveCell?.click();
+  expect(onDateClicked).toHaveBeenCalledWith(
+    expect.objectContaining({ dateISOString: '+010000-01-01' }),
+  );
+
+  dates = [];
+  onDateClicked.mockClear();
+  calendar.render(-1, 0);
+  expect(calendar.year).toBe(-1);
+  expect(dates).toHaveLength(31);
+  expect(dates[0]).toBe('-000001-01-01');
+  expect(dates[30]).toBe('-000001-01-31');
+
+  const negativeCell = calendar.element.querySelector<HTMLTableCellElement>(
+    'td[data-date="-000001-01-01"]',
+  );
+  expect(negativeCell).not.toBeNull();
+  negativeCell?.click();
+  expect(onDateClicked).toHaveBeenCalledWith(
+    expect.objectContaining({ dateISOString: '-000001-01-01' }),
+  );
 });
 
 test('render coerces numeric-string year and month arguments', () => {
